@@ -65,7 +65,7 @@ function itemRow(m) {
 
 // จุดรับของ ที่อยู่เต็มมาเมื่อฐานข้อมูลอนุญาตเท่านั้น นอกนั้นได้แค่เขต
 const pickupCard = (p) => (p ? `<div class="card"><h2>จุดรับของ</h2>${p.url
-  ? `<p>${esc(p.address)}</p><p class="small muted">ในแผนที่ชื่อ ${esc(p.name)}</p><a class="btn ghost block" href="${esc(p.url)}" target="_blank" rel="noopener">เปิดแผนที่</a>`
+  ? `<p>${esc(p.address)}</p>${p.name && p.name !== 'Salmon Mayday' ? `<p class="small muted">ตอนนี้ใน Google Maps ยังใช้ชื่อเดิม ${esc(p.name)}</p>` : ''}<a class="btn ghost block" href="${esc(p.url)}" target="_blank" rel="noopener">เปิดแผนที่</a>`
   : `<p>${esc(p.area)}</p><p class="small muted">ร้านรับออเดอร์แล้ว ที่อยู่และแผนที่จะขึ้นในหน้าออเดอร์</p>`}${p.hours ? `<p class="small muted">เวลารับของ ${esc(p.hours)}</p>` : ''}</div>` : '');
 
 // วันที่รับของได้ ถ้าร้านเปิดบางวันจะข้ามวันที่ปิด (1 = จันทร์ … 7 = อาทิตย์)

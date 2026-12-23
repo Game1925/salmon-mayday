@@ -58,7 +58,7 @@ async function whereMessages(uid: string, live: boolean): Promise<unknown[]> {
   if (!full) return [{ type: "text", text: `จุดรับของ 📍\n${p.area}${hours}\nร้านรับออเดอร์แล้ว กดปุ่มนี้อีกครั้งเพื่อดูที่อยู่และแผนที่ครับ\n\nถ้าไม่สะดวกมารับ แชร์โลเคชันหรือพิมพ์ที่อยู่กับเวลาในแชตได้เลย ร้านจะทักกลับครับ 🙏` }];
   const [latitude, longitude] = p.latlng.split(",").map(Number);
   return [
-    { type: "location", title: `จุดรับของ (${p.name})`.slice(0, 100), address: p.address.slice(0, 100), latitude, longitude },
+    { type: "location", title: "จุดรับของ Salmon Mayday", address: p.address.slice(0, 100), latitude, longitude },
     { type: "text", text: `จุดรับของ 📍\n${p.address}${hours}\n${p.url}\n\nถ้าไม่สะดวกมารับ แชร์โลเคชันหรือพิมพ์ที่อยู่กับเวลาในแชตได้เลย ร้านจะทักกลับครับ 🙏` },
   ];
 }
