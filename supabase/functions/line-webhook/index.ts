@@ -63,8 +63,9 @@ async function whereMessages(uid: string, live: boolean): Promise<unknown[]> {
   ];
 }
 async function welcome() {
-  const { data } = await db.from("settings").select("value").eq("key", "order_cutoff_hour").maybeSingle();
-  return { type: "text", text: `ขอบคุณที่แอดไลน์ Salmon Mayday 🍣\n\nกุ้งดองซีอิ๊วเกาหลีและแซลมอนดองซีอิ๊ว\n\nสั่งก่อน ${data?.value ?? 20}:00 รับได้วันถัดไป` };
+  const [{ data: cut }, hours] = await Promise.all([db.from("settings").select("value").eq("key", "order_cutoff_hour").maybeSingle(), cfg(db, "pickup_hours")]);
+  const when = hours ? `รับของได้ ${hours}\nสั่งล่วงหน้าก่อน ${cut?.value ?? 20}:00 ของวันก่อนรับ` : `สั่งก่อน ${cut?.value ?? 20}:00 รับได้วันถัดไป`;
+  return { type: "text", text: `ขอบคุณที่แอดไลน์ Salmon Mayday 🍣\n\nกุ้งดองซีอิ๊วเกาหลีและแซลมอนดองซีอิ๊ว\n\n${when}` };
 }
 
 // ตอบสถานะออเดอร์ของ LINE นี้ ถ้ายังไม่รู้ว่าออเดอร์ไหนให้ปุ่มเปิดออเดอร์ล่าสุดในเครื่อง

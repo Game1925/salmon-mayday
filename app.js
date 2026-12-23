@@ -88,7 +88,7 @@ function renderForm() {
     <div class="card">
       <h2>วันและเวลารับ</h2>
       <label class="field">วันรับ<select id="date">${days.map((d) => `<option value="${d}">${dateLabel(d)}</option>`).join('')}</select></label>
-      <p class="small muted">สั่งก่อน ${shop.cutoff_hour}:00 ${shop.days ? 'เพื่อรับในวันถัดไปที่ร้านเปิด' : 'รับได้วันถัดไป'}</p>
+      <p class="small muted">สั่งก่อน ${shop.cutoff_hour}:00 ${shop.days ? 'ของวันก่อนวันรับ' : 'รับได้วันถัดไป'}</p>
       <label class="field">เวลาที่สะดวก<input id="time" maxlength="30" placeholder="เช่น 12:00 หรือ ช่วงพักเที่ยง"></label>
       <label class="field">${shop.pickup ? 'ที่อยู่ / จุดนัดรับ (ถ้าไม่ได้มารับที่ร้าน)' : 'ที่อยู่ / จุดรับ'}<textarea id="place" maxlength="200" placeholder="หรือแชร์โลเคชันในแชท LINE ทีหลังก็ได้"></textarea></label>
     </div>

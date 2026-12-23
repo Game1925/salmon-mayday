@@ -5,7 +5,7 @@ import { renderAddStock } from './addstock.js?v=2';
 import { renderDaily } from './daily.js?v=2';
 import { renderSettings } from './settings.js?v=2';
 import { renderPreorders, payState, countsForPrep } from './preorders.js?v=3';
-import { renderCustomers } from './customers.js?v=1';
+import { renderCustomers } from './customers.js?v=2';
 import { ask } from './ask.js?v=1';
 
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
