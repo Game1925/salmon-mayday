@@ -16,24 +16,31 @@ async function validSignature(secret: string, body: string, sig: string | null):
 
 const button = (text: string, action: unknown, altText: string) => ({ type: "template", altText, template: { type: "buttons", text, actions: [action] } });
 
-// การ์ดเมนู ดึงชื่อและราคาจากหน้าตั้งค่า แก้ราคาแล้วเปลี่ยนตามทันที
+// การ์ดเมนู เลื่อนดูได้ เซ็ตละใบ (มีรูปถ้าใส่ image_url) ใบสุดท้ายเป็นท็อปปิ้ง ชื่อและราคาดึงจากหลังบ้าน แก้แล้วเปลี่ยนตามทันที
 async function menuMessage() {
-  const { data } = await db.from("products").select("name, kind, price").eq("active", true).order("sort_order");
-  // deno-lint-ignore no-explicit-any
-  const row = (p: any, big: boolean) => ({ type: "box", layout: "horizontal", contents: [
-    { type: "text", text: p.name, size: big ? "md" : "sm", weight: big ? "bold" : "regular", color: "#0B2E50", wrap: true, flex: 5 },
-    { type: "text", text: `${Number(p.price).toLocaleString("th-TH")} บาท`, size: big ? "md" : "sm", weight: "bold", color: "#B23E1B", align: "end", flex: 2 }] });
+  const { data } = await db.from("products").select("name, kind, price, image_url").eq("active", true).order("sort_order");
   const sets = (data ?? []).filter((p) => p.kind === "set"), tops = (data ?? []).filter((p) => p.kind !== "set");
-  return { type: "flex", altText: "เมนูและราคา Salmon Mayday", contents: {
+  const baht = (n: unknown) => `${Number(n).toLocaleString("th-TH")} บาท`;
+  const footer = { type: "box", layout: "vertical", contents: [{ type: "button", style: "primary", color: "#B23E1B", action: { type: "message", label: ORDER_TEXT, text: ORDER_TEXT } }] };
+  const cards: unknown[] = sets.map((p) => ({
     type: "bubble", size: "mega",
-    header: { type: "box", layout: "vertical", backgroundColor: "#0B2E50", paddingAll: "18px", contents: [
-      { type: "text", text: "เมนู Salmon Mayday 🍣", color: "#FFFFFF", weight: "bold", size: "lg" },
-      { type: "text", text: "ทุกเซ็ตมีน้ำจิ้มซีฟู้ด สาหร่าย กระเทียม และพริก", color: "#FFD9C4", size: "sm", wrap: true, margin: "sm" }] },
-    body: { type: "box", layout: "vertical", spacing: "md", contents: [
-      ...sets.map((p) => row(p, true)),
-      ...(tops.length ? [{ type: "separator", margin: "lg" }, { type: "text", text: "ท็อปปิ้งเพิ่ม", size: "sm", color: "#7A7468", margin: "lg" }, ...tops.map((p) => row(p, false))] : [])] },
-    footer: { type: "box", layout: "vertical", contents: [{ type: "button", style: "primary", color: "#B23E1B", action: { type: "message", label: ORDER_TEXT, text: ORDER_TEXT } }] },
-  } };
+    ...(p.image_url ? { hero: { type: "image", url: p.image_url, size: "full", aspectRatio: "20:13", aspectMode: "cover" } } : {}),
+    body: { type: "box", layout: "vertical", spacing: "sm", contents: [
+      { type: "text", text: p.name, weight: "bold", size: "lg", color: "#0B2E50", wrap: true },
+      { type: "text", text: "มีน้ำจิ้มซีฟู้ด สาหร่าย กระเทียม และพริก", size: "sm", color: "#7A7468", wrap: true },
+      { type: "text", text: baht(p.price), weight: "bold", size: "xl", color: "#B23E1B", margin: "md" }] },
+    footer,
+  }));
+  if (tops.length) cards.push({
+    type: "bubble", size: "mega",
+    header: { type: "box", layout: "vertical", backgroundColor: "#0B2E50", paddingAll: "18px", contents: [{ type: "text", text: "ท็อปปิ้งเพิ่ม", color: "#FFFFFF", weight: "bold", size: "lg" }] },
+    body: { type: "box", layout: "vertical", spacing: "md", contents: tops.map((p) => ({ type: "box", layout: "horizontal", contents: [
+      { type: "text", text: p.name, color: "#0B2E50", wrap: true, flex: 5 },
+      { type: "text", text: baht(p.price), weight: "bold", color: "#B23E1B", align: "end", flex: 2 }] })) },
+    footer,
+  });
+  if (!cards.length) return { type: "text", text: "ตอนนี้ยังไม่มีเมนูเปิดขายครับ 🙏" };
+  return { type: "flex", altText: "เมนูและราคา Salmon Mayday", contents: { type: "carousel", contents: cards.slice(0, 12) } };
 }
 async function welcome() {
   const { data } = await db.from("settings").select("value").eq("key", "order_cutoff_hour").maybeSingle();
