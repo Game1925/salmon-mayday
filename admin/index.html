@@ -2,16 +2,37 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salmon Mayday — ระบบร้าน</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Salmon Mayday">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="robots" content="noindex">
-  <title>จัดการออเดอร์ Salmon Mayday</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="../style.css?v=1">
-  <link rel="stylesheet" href="admin.css?v=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body>
-  <header class="hero"><div><h1>ออเดอร์ Salmon Mayday</h1><p>หน้าสำหรับร้านเท่านั้น</p></div></header>
-  <main id="app"><p class="center muted">กำลังโหลด…</p></main>
-  <script type="module" src="admin.js?v=2"></script>
+  <header class="topbar">
+    <div class="brand">🍣 Salmon Mayday</div>
+    <nav id="nav" hidden>
+      <a href="#dashboard" data-page="dashboard">ภาพรวม</a>
+      <a href="#daily" data-page="daily">บันทึกรายวัน</a>
+      <a href="#preorders" data-page="preorders">พรีออเดอร์</a>
+      <a href="#customers" data-page="customers">ลูกค้า</a>
+      <a href="#purchases" data-page="purchases">Add Stock</a>
+      <a href="#stock" data-page="stock">สต็อก</a>
+      <a href="#settings" data-page="settings">ตั้งค่า</a>
+    </nav>
+    <button id="logout" class="link" style="margin-left:auto;color:var(--muted)" hidden>ออกจากระบบ</button>
+  </header>
+  <main id="app"><p class="muted">กำลังโหลด…</p></main>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

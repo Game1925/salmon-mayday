@@ -1,0 +1,116 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { api, cfg, issueToken, makeRichMenu, ORDER_TEXT, orderUrl, pushOwner, setCfg } from "../_shared/line.ts";
+
+// รับเหตุการณ์จาก LINE ของ Salmon Mayday
+// ก่อนเปิดขาย (line_live ไม่ใช่ "true") ตอบเฉพาะเจ้าของร้าน เหตุการณ์ของลูกค้าส่งต่อไปปลายทางเดิม (forward_url) เหมือนที่เคยเป็น
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const ADMIN = "https://game1925.github.io/salmon-mayday/admin/?openExternalBrowser=1#customers";
+const PAY = "การจ่ายเงิน 💸\n• สั่งผ่านหน้าสั่งพรีออเดอร์ จะมี QR พร้อมเพย์ตามยอดให้สแกน แล้วแนบสลิปในหน้านั้นได้เลย\n• ถ้าแนบไม่ได้ ส่งสลิปในแชตนี้ได้เลยครับ 🙏";
+const WHERE = "การรับของ 📍\nแชร์โลเคชันหรือพิมพ์ที่อยู่มาในแชตได้เลย พร้อมบอกเวลาที่สะดวกรับ\nร้านจะทักกลับเพื่อนัดจุดรับและเวลาให้ครับ 🙏";
+
+async function validSignature(secret: string, body: string, sig: string | null): Promise<boolean> {
+  if (!secret || !sig) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  try { return await crypto.subtle.verify("HMAC", key, Uint8Array.from(atob(sig), (c) => c.charCodeAt(0)), new TextEncoder().encode(body)); } catch { return false; }
+}
+
+const button = (text: string, action: unknown, altText: string) => ({ type: "template", altText, template: { type: "buttons", text, actions: [action] } });
+
+// การ์ดเมนู ดึงชื่อและราคาจากหน้าตั้งค่า แก้ราคาแล้วเปลี่ยนตามทันที
+async function menuMessage() {
+  const { data } = await db.from("products").select("name, kind, price").eq("active", true).order("sort_order");
+  // deno-lint-ignore no-explicit-any
+  const row = (p: any, big: boolean) => ({ type: "box", layout: "horizontal", contents: [
+    { type: "text", text: p.name, size: big ? "md" : "sm", weight: big ? "bold" : "regular", color: "#0B2E50", wrap: true, flex: 5 },
+    { type: "text", text: `${Number(p.price).toLocaleString("th-TH")} บาท`, size: big ? "md" : "sm", weight: "bold", color: "#B23E1B", align: "end", flex: 2 }] });
+  const sets = (data ?? []).filter((p) => p.kind === "set"), tops = (data ?? []).filter((p) => p.kind !== "set");
+  return { type: "flex", altText: "เมนูและราคา Salmon Mayday", contents: {
+    type: "bubble", size: "mega",
+    header: { type: "box", layout: "vertical", backgroundColor: "#0B2E50", paddingAll: "18px", contents: [
+      { type: "text", text: "เมนู Salmon Mayday 🍣", color: "#FFFFFF", weight: "bold", size: "lg" },
+      { type: "text", text: "ทุกเซ็ตมีน้ำจิ้มซีฟู้ดและสาหร่าย", color: "#FFD9C4", size: "sm", margin: "sm" }] },
+    body: { type: "box", layout: "vertical", spacing: "md", contents: [
+      ...sets.map((p) => row(p, true)),
+      ...(tops.length ? [{ type: "separator", margin: "lg" }, { type: "text", text: "ท็อปปิ้งเพิ่ม", size: "sm", color: "#7A7468", margin: "lg" }, ...tops.map((p) => row(p, false))] : [])] },
+    footer: { type: "box", layout: "vertical", contents: [{ type: "button", style: "primary", color: "#B23E1B", action: { type: "message", label: ORDER_TEXT, text: ORDER_TEXT } }] },
+  } };
+}
+async function welcome() {
+  const { data } = await db.from("settings").select("value").eq("key", "order_cutoff_hour").maybeSingle();
+  return { type: "text", text: `ขอบคุณที่แอดไลน์ Salmon Mayday 🍣\n\nกุ้งดองซีอิ๊วเกาหลีและแซลมอนดองซีอิ๊ว\n\nสั่งก่อน ${data?.value ?? 20}:00 รับได้วันถัดไป` };
+}
+
+// deno-lint-ignore no-explicit-any
+async function handle(ev: any, token: string, live: boolean, ownerCode: string) {
+  const uid: string = ev.source.userId;
+  const { data: known } = await db.from("line_users").select("is_owner").eq("user_id", uid).maybeSingle();
+  let owner = !!known?.is_owner;
+  const text = ev.type === "message" && ev.message?.type === "text" ? String(ev.message.text).trim() : null;
+  const reply = async (messages: unknown[]) => {
+    if (!ev.replyToken) return;
+    const r = await api(token, "message/reply", "POST", { replyToken: ev.replyToken, messages });
+    if (!r.ok) console.error("reply failed", r.status, await r.text());
+  };
+  const now = new Date().toISOString();
+  const row: Record<string, unknown> = { user_id: uid, last_seen: now, followed: ev.type !== "unfollow" };
+  if (ev.type !== "unfollow") {
+    const p = await api(token, `profile/${uid}`);
+    if (p.ok) row.display_name = (await p.json()).displayName ?? null;
+  }
+  const claim = !!ownerCode && text === `เจ้าของร้าน ${ownerCode}`;
+  if (ev.type === "message" && !claim) { row.replied_at = now; if (text) row.last_text = text.slice(0, 200); }
+  if (claim) row.is_owner = owner = true;
+  const { error } = await db.from("line_users").upsert(row, { onConflict: "user_id" });
+  if (error) console.error("save user failed", error.message);
+
+  if (claim) {
+    await setCfg(db, "owner_code", crypto.randomUUID().slice(0, 8));
+    let note = "Rich menu ใหม่ขึ้นให้คุณคนเดียวแล้ว ลองกดทุกปุ่มได้เลย";
+    try { await makeRichMenu(db, token, { user: uid }); } catch (e) { console.error(e); note = "แต่ตั้ง Rich menu ไม่สำเร็จ แจ้ง Claude ให้ดูต่อได้เลย"; }
+    return reply([{ type: "text", text: `ผูก LINE เจ้าของร้านแล้ว ✅\n${note}\n\nจากนี้ออเดอร์ใหม่จะแจ้งเตือนมาที่แชตนี้` }]);
+  }
+  if (live || owner) {
+    const act = ev.type === "postback" ? ev.postback?.data : ev.type === "follow" ? "follow" : text === ORDER_TEXT ? "order" : null;
+    if (act === "follow") await reply([await welcome(), await menuMessage()]);
+    if (act === "menu") await reply([await menuMessage()]);
+    if (act === "pay") await reply([{ type: "text", text: PAY }]);
+    if (act === "where") await reply([{ type: "text", text: WHERE }]);
+    if (act === "order") {
+      const uri = await orderUrl(db, live);
+      await reply([button("กดปุ่มด้านล่างเพื่อเลือกเมนูและสั่งได้เลยครับ 🍣", { type: "uri", label: "เปิดหน้าสั่ง", uri }, live ? "สั่งได้ที่ " + uri : "เปิดหน้าสั่งพรีออเดอร์")]);
+    }
+  }
+  if (ev.type === "follow" && !owner && !ev.deliveryContext?.isRedelivery) {
+    const who = row.display_name ? `คุณ ${row.display_name}` : "ลูกค้า (ไม่ทราบชื่อ)";
+    await pushOwner(db, [button(`🎉 มีลูกค้าใหม่แอดร้าน\n${who}`, { type: "uri", label: "👋 ทักลูกค้าคนนี้", uri: ADMIN }, `🎉 ${who} แอดร้านแล้ว`)]);
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("ok");
+  const body = await req.text(), sig = req.headers.get("x-line-signature");
+  const { data } = await db.from("app_private").select("key, value").in("key", ["line_channel_id", "line_channel_secret", "line_live", "forward_url", "owner_code"]);
+  const c = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+  if (!(await validSignature(c.line_channel_secret, body, sig))) return new Response("bad signature", { status: 401 });
+  const live = c.line_live === "true";
+  // deno-lint-ignore no-explicit-any
+  let events: any[] = [];
+  try { events = JSON.parse(body).events ?? []; } catch { return new Response("ok"); }
+  const work = async () => {
+    if (!live && c.forward_url) {
+      const ids = [...new Set(events.map((e) => e?.source?.userId).filter(Boolean))];
+      const { data: owners } = await db.from("line_users").select("user_id").eq("is_owner", true).in("user_id", ids);
+      const mine = new Set((owners ?? []).map((o) => o.user_id));
+      if (events.some((e) => !mine.has(e?.source?.userId))) {
+        try { await fetch(c.forward_url, { method: "POST", headers: { "Content-Type": "application/json", "x-line-signature": sig! }, body }); } catch (e) { console.error("forward failed", e); }
+      }
+    }
+    const list = events.filter((e) => e?.source?.type === "user" && e.source.userId);
+    if (!list.length) return;
+    const token = await issueToken(c.line_channel_id, c.line_channel_secret);
+    for (const ev of list) { try { await handle(ev, token, live, c.owner_code); } catch (e) { console.error("event error", ev.type, e); } }
+  };
+  // @ts-ignore EdgeRuntime มีเฉพาะบน Supabase
+  EdgeRuntime.waitUntil(work());
+  return new Response("ok");
+});
