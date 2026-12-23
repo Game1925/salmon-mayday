@@ -1,0 +1,18 @@
+main, .hero > div { max-width: 980px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.tabs button, .acts button { font: 500 15px Kanit, sans-serif; min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 1px solid #cdb7a4; background: #fff; color: var(--ink); cursor: pointer; }
+.tabs button[aria-current=true] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.day { margin: 22px 0 10px; font-size: 21px; font-weight: 600; }
+.prep { background: var(--navy); color: #fff; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.prep b { font-weight: 600; color: #ffb894; font-size: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; align-items: start; }
+.grid .card { margin: 0; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.acts .main { background: var(--accent); border-color: var(--accent); color: #fff; }
+.acts button:disabled { opacity: .5; }
+.narrow { max-width: 440px; margin-inline: auto; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.set-row input { width: 110px; margin: 0; text-align: right; flex: none; } .set-row input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--accent); }
+.set-row .pair { display: flex; align-items: center; gap: 12px; }
+.save-msg { min-height: 1.6em; }
