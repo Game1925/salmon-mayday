@@ -247,7 +247,7 @@ function dailyChart(rows, mode = 'bar') {
     const path = (k) => rows.map((r, i) => `${i ? 'L' : 'M'}${cx(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join('');
     marks = `<path d="${path('sold')}" fill="none" stroke="${C_SOLD}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
       <path d="${path('waste')}" fill="none" stroke="${C_WASTE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1 0"/>
-      ${rows.map((r, i) => `<circle cx="${cx(i)}" cy="${y(r.sold)}" r="4" fill="#fff" stroke="${C_SOLD}" stroke-width="2.5"/><circle cx="${cx(i)}" cy="${y(r.waste)}" r="3.5" fill="#fff" stroke="${C_WASTE}" stroke-width="2.5"/>${i % every === 0 ? `<text x="${cx(i)}" y="${H - 8}" text-anchor="middle" class="ax">${Number(r.log_date.slice(8))}</text>` : ''}<rect x="${L + i * step}" y="${T}" width="${step}" height="${ph}" fill="transparent" class="hit" data-tip="${esc(tipOf(r))}"/>`).join('')}`;
+      ${rows.map((r, i) => `<circle cx="${cx(i)}" cy="${y(r.sold)}" r="4" class="pt" stroke="${C_SOLD}"/><circle cx="${cx(i)}" cy="${y(r.waste)}" r="3.5" class="pt" stroke="${C_WASTE}"/>${i % every === 0 ? `<text x="${cx(i)}" y="${H - 8}" text-anchor="middle" class="ax">${Number(r.log_date.slice(8))}</text>` : ''}<rect x="${L + i * step}" y="${T}" width="${step}" height="${ph}" fill="transparent" class="hit" data-tip="${esc(tipOf(r))}"/>`).join('')}`;
   } else {
     marks = rows.map((r, i) => {
       const x = L + i * step + (step - bw) / 2, ys = y(r.sold), hs = T + ph - ys, hw = (r.waste / max) * ph;

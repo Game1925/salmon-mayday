@@ -12,10 +12,11 @@
   <meta name="apple-mobile-web-app-title" content="Salmon Mayday">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="theme-color" content="#f7f5f0" data-light="#f7f5f0" data-dark="#171410">
+  <script src="../theme.js?v=1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=4">
+  <link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -29,10 +30,11 @@
       <a href="#stock" data-page="stock">สต็อก</a>
       <a href="#settings" data-page="settings">ตั้งค่า</a>
     </nav>
-    <button id="logout" class="link" style="margin-left:auto;color:var(--muted)" hidden>ออกจากระบบ</button>
+    <button class="theme-btn" type="button"></button>
+    <button id="logout" class="link" style="color:var(--muted)" hidden>ออกจากระบบ</button>
   </header>
   <main id="app"><p class="muted">กำลังโหลด…</p></main>
   <div id="toast" class="toast" hidden></div>
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

@@ -16,8 +16,8 @@ async function rpc(fn, body) {
 }
 
 // จำออเดอร์ล่าสุดไว้ในเครื่อง ให้ปุ่มใน LINE เปิดกลับมาได้
-const lastOrder = () => { try { return localStorage.getItem('lastOrder'); } catch { return null; } };
-const rememberOrder = (token) => { try { localStorage.setItem('lastOrder', token); } catch { /* เบราว์เซอร์ไม่ให้เก็บ */ } };
+const lastOrder = () => { try { return localStorage.getItem('salmon-last-order'); } catch { return null; } };
+const rememberOrder = (token) => { try { localStorage.setItem('salmon-last-order', token); } catch { /* เบราว์เซอร์ไม่ให้เก็บ */ } };
 
 let shop = null;
 const qty = {};
