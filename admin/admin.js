@@ -34,20 +34,22 @@ async function start() {
 
 function renderLogin(msg = '') {
   clearTimeout(timer);
-  app.innerHTML = `<form class="card narrow" id="login"><h2>เข้าสู่ระบบร้าน</h2>
+  app.innerHTML = `<form class="card narrow" id="login"><h2>${setup ? 'ตั้งบัญชีร้าน' : 'เข้าสู่ระบบร้าน'}</h2>
+    ${setup ? '<p class="muted">ใส่อีเมลและตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัว ถ้าตั้งไว้แล้ว ใส่ของเดิมเพื่อเข้าสู่ระบบ</p>' : ''}
     <label class="field">อีเมล<input id="email" type="email" autocomplete="username" required></label>
     <label class="field">รหัสผ่าน<input id="pass" type="password" autocomplete="current-password" required minlength="8"></label>
     <div class="err" id="err" role="alert">${esc(msg)}</div>
-    <button class="btn block">เข้าสู่ระบบ</button>${setup ? '<button class="btn ghost block" type="button" id="signup">ตั้งบัญชีร้านครั้งแรก</button>' : ''}</form>`;
-  const run = async (fn) => {
-    if (!$('login').reportValidity()) return;
-    const { data, error } = await fn({ email: $('email').value.trim(), password: $('pass').value });
-    if (error) $('err').textContent = error.message === 'Invalid login credentials' ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : /ปิดรับ|Database error/.test(error.message) ? 'สมัครไม่ได้ อาจมีบัญชีร้านอยู่แล้ว หรือลิงก์ตั้งบัญชีไม่ถูกต้อง' : error.message;
-    else if (!data.session) $('err').textContent = 'ส่งลิงก์ยืนยันไปที่อีเมลแล้ว กดยืนยันแล้วกลับมาเข้าสู่ระบบ';
-    else start();
+    <button class="btn block" type="submit">${setup ? 'ตั้งบัญชีและเข้าสู่ระบบ' : 'เข้าสู่ระบบ'}</button></form>`;
+  $('login').onsubmit = async (e) => {
+    e.preventDefault();
+    const creds = { email: $('email').value.trim(), password: $('pass').value };
+    let { data, error } = await db.auth.signInWithPassword(creds);
+    if (setup && error?.code === 'invalid_credentials') ({ data, error } = await db.auth.signUp({ ...creds, options: { data: { setup }, emailRedirectTo: location.href.split(/[?#]/)[0] } }));
+    if (!error && data.session) return start();
+    $('err').textContent = !error || error.code === 'email_not_confirmed' ? 'ส่งลิงก์ยืนยันไปที่อีเมลแล้ว กดยืนยัน แล้วกลับมาเข้าสู่ระบบที่หน้านี้'
+      : error.code === 'invalid_credentials' ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+      : /Database error|ปิดรับ|ต้องใช้ลิงก์/.test(error.message) ? 'มีบัญชีร้านอยู่แล้ว ตรวจอีเมลและรหัสผ่านอีกครั้ง' : error.message;
   };
-  $('login').onsubmit = (e) => { e.preventDefault(); run((c) => db.auth.signInWithPassword(c)); };
-  if (setup) $('signup').onclick = () => run((c) => db.auth.signUp({ ...c, options: { data: { setup }, emailRedirectTo: location.href.split(/[?#]/)[0] } }));
 }
 
 const tabs = () => `<nav class="tabs">${[['up', 'ที่จะถึง'], ['past', 'ที่ผ่านมา'], ['cancel', 'ยกเลิก'], ['set', 'ตั้งค่า']].map(([k, t]) => `<button data-view="${k}" aria-current="${k === view}">${t}</button>`).join('')}<button id="out">ออกจากระบบ</button></nav>`;
