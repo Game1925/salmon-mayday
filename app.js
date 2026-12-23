@@ -19,6 +19,23 @@ async function rpc(fn, body) {
 const lastOrder = () => { try { return localStorage.getItem('salmon-last-order'); } catch { return null; } };
 const rememberOrder = (token) => { try { localStorage.setItem('salmon-last-order', token); } catch { /* เบราว์เซอร์ไม่ให้เก็บ */ } };
 
+// ลิงก์โฆษณา ?src=รหัส จำไว้ 7 วัน แล้วเก็บไปกับออเดอร์
+const SRC_KEY = 'salmon-src', SRC_OK = /^[A-Za-z0-9-]{1,40}$/;
+let memSrc = null;
+const saveSrc = (code) => {
+  if (!SRC_OK.test(code ?? '')) return;
+  memSrc = code;
+  try { localStorage.setItem(SRC_KEY, JSON.stringify({ code, until: Date.now() + 7 * 864e5 })); } catch { /* จำได้แค่หน้านี้ */ }
+};
+const adSrc = () => {
+  if (memSrc) return memSrc;
+  try { const s = JSON.parse(localStorage.getItem(SRC_KEY)); return s && s.until > Date.now() && SRC_OK.test(s.code) ? s.code : null; } catch { return null; }
+};
+saveSrc(params.get('src'));
+
+// เบราว์เซอร์ในแอป (Facebook, Instagram, LINE) มักโหลดไฟล์ไม่ได้ ให้กดค้างที่รูปแทน
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|\bLine\//i.test(navigator.userAgent);
+
 let shop = null;
 const qty = {};
 
@@ -53,6 +70,7 @@ function renderForm() {
   app.className = 'has-bar';
   app.innerHTML = `
     ${shop.test ? '<div class="note">โหมดทดสอบ ออเดอร์นี้ไม่ใช่ออเดอร์จริง</div>' : ''}
+    ${lastOrder() ? `<p class="center small"><a href="${homeUrl}${testKey ? '&' : '?'}last=1">ดูออเดอร์ล่าสุดของคุณ</a></p>` : ''}
     <div class="card"><h2>เลือกเซ็ต</h2>${group('set')}</div>
     ${toppings ? `<div class="card"><h2>เพิ่มท็อปปิ้ง</h2>${toppings}</div>` : ''}
     <div class="card">
@@ -103,7 +121,7 @@ async function submit() {
     const o = await rpc('place_order', {
       p_customer: v.name, p_contact: v.contact, p_pickup_date: v.date, p_pickup_time: v.time,
       p_note: [v.place && `ที่อยู่/จุดรับ: ${v.place}`, v.note].filter(Boolean).join(' • '),
-      p_items: items.map((m) => ({ id: m.id, qty: qty[m.id] })), p_pay: pay, p_key: testKey,
+      p_items: items.map((m) => ({ id: m.id, qty: qty[m.id] })), p_pay: pay, p_key: testKey, ...(adSrc() ? { p_src: adSrc() } : {}),
     });
     rememberOrder(o.token);
     history.replaceState(null, '', `?o=${o.token}${testKey ? `&k=${encodeURIComponent(testKey)}` : ''}`);
@@ -177,7 +195,7 @@ async function showOrder(token) {
   }
   if (o.pay === 'awaiting') {
     app.innerHTML = `${note}<div class="card center"><h2>ออเดอร์ #${o.id}</h2><div class="amount">${baht(o.total)} บาท</div>
-      ${o.qr ? '<canvas id="qr" class="qr"></canvas><p>สแกนด้วยแอปธนาคารได้เลย ยอดใส่ไว้ให้แล้ว</p><a class="btn ghost block" id="saveQr">บันทึก QR ไว้เปิดในแอปธนาคาร</a>' : '<p>ทักแชทร้านเพื่อขอเลขบัญชี แล้วกลับมาแนบสลิปที่หน้านี้</p>'}
+      ${o.qr ? `<canvas id="qr" class="qr"></canvas><p>สแกนด้วยแอปธนาคารได้เลย ยอดใส่ไว้ให้แล้ว</p>${IN_APP ? '<p class="small muted">กดค้างที่ QR เพื่อบันทึก หรือแคปหน้าจอ แล้วเปิดในแอปธนาคาร</p>' : '<a class="btn ghost block" id="saveQr">บันทึก QR ไว้เปิดในแอปธนาคาร</a>'}` : '<p>ทักแชทร้านเพื่อขอเลขบัญชี แล้วกลับมาแนบสลิปที่หน้านี้</p>'}
       <p class="small muted" id="left"></p></div>${slipCard('โอนแล้ว แนบสลิปตรงนี้')}<div class="card">${table}</div>${foot}`;
     bindSlip(token);
     const tick = () => {
@@ -189,7 +207,9 @@ async function showOrder(token) {
     if (o.qr) {
       const { toCanvas } = await import('./vendor/qrcode.js');
       await toCanvas($('qr'), o.qr, { width: 500, margin: 2, errorCorrectionLevel: 'M' });
-      Object.assign($('saveQr'), { href: $('qr').toDataURL('image/png'), download: `salmon-mayday-${o.id}.png` });
+      const png = $('qr').toDataURL('image/png');
+      if (IN_APP) $('qr').replaceWith(Object.assign(new Image(), { id: 'qr', className: 'qr', src: png, alt: 'QR พร้อมเพย์' }));
+      else Object.assign($('saveQr'), { href: png, download: `salmon-mayday-${o.id}.png` });
     }
     return;
   }

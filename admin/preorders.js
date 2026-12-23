@@ -120,6 +120,7 @@ export function renderPreorders(el, data, api) {
       <div class="h"><span class="time">🕐 ${esc(o.pickup_time || 'ไม่ระบุเวลา')}</span><span>${tags}</span></div>
       ${o.status === 'picked' ? '<span class="stamp">รับแล้ว</span>' : ''}
       <div class="nm">${esc(o.customer)}</div>
+      ${o.src ? `<div class="ct">📣 โฆษณา: <b>${esc(o.src)}</b></div>` : ''}
       ${o.contact || o.note ? `<div class="ct">${[o.contact, o.note].filter(Boolean).map(esc).join(' • ')}</div>` : ''}
       <div class="it">${items}</div>
       <div class="mn"><span>${num(pieces(o))} ชิ้น • ${money(total(o))} ฿</span>${d > 0 ? `<span class="due">ค้าง ${money(d)} ฿</span>` : '<span class="full">จ่ายครบ</span>'}</div>

@@ -4,7 +4,7 @@ import { renderStockGame, questData, icon, fillIcon, stockLevel, CAT } from './s
 import { renderAddStock } from './addstock.js?v=2';
 import { renderDaily } from './daily.js?v=2';
 import { renderSettings } from './settings.js?v=2';
-import { renderPreorders, payState, countsForPrep } from './preorders.js?v=2';
+import { renderPreorders, payState, countsForPrep } from './preorders.js?v=3';
 import { renderCustomers } from './customers.js?v=1';
 import { ask } from './ask.js?v=1';
 

@@ -45,7 +45,7 @@ a { color: var(--accent); }
 table { width: 100%; border-collapse: collapse; }
 td { padding: 6px 0; vertical-align: top; } td.num { text-align: right; white-space: nowrap; padding-left: 12px; }
 tr.total td { border-top: 1px solid var(--line); font-weight: 600; }
-canvas.qr { display: block; margin: 12px auto; width: 250px !important; height: 250px !important; border: 1px solid var(--line); }
+.qr { display: block; margin: 12px auto; width: 250px !important; height: 250px !important; border: 1px solid var(--line); }
 .amount { font-size: 30px; font-weight: 600; line-height: 1.2; }
 .tag { display: inline-block; font-size: 14px; padding: 2px 11px; border-radius: 99px; font-weight: 500; }
 .tag.ok { background: var(--ok-soft); color: var(--ok); } .tag.wait { background: var(--wait-soft); color: var(--wait); } .tag.bad { background: var(--bad-soft); color: var(--bad); }
