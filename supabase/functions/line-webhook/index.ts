@@ -43,6 +43,25 @@ async function menuMessage() {
   if (!cards.length) return { type: "text", text: "ตอนนี้ยังไม่มีเมนูเปิดขายครับ 🙏" };
   return { type: "flex", altText: "เมนูและราคา Salmon Mayday", contents: { type: "carousel", contents: cards.slice(0, 12) } };
 }
+// จุดรับของ: ก่อนเปิดขายเจ้าของร้านเห็นเต็ม หลังเปิดขึ้นกับ pickup_show (confirmed = เห็นเต็มเมื่อร้านรับออเดอร์แล้ว, all = เห็นทุกคน)
+async function whereMessages(uid: string, live: boolean): Promise<unknown[]> {
+  const { data } = await db.from("app_private").select("key, value").like("key", "pickup_%");
+  const p = Object.fromEntries((data ?? []).map((r) => [r.key.slice(7), r.value]));
+  const ask = { type: "text", text: WHERE };
+  if (!p.address || !p.latlng || (live && p.show === "test")) return [ask];
+  let full = !live || p.show === "all";
+  if (!full) {
+    const { data: orders } = await db.rpc("line_orders", { p_uid: uid });
+    full = ((orders ?? []) as OrderState[]).some((o) => ["paid", "cash", "ready"].includes(stateOf(o)));
+  }
+  const hours = p.hours ? `\nเวลารับของ ${p.hours}` : "";
+  if (!full) return [{ type: "text", text: `จุดรับของ 📍\n${p.area}${hours}\nร้านรับออเดอร์แล้ว กดปุ่มนี้อีกครั้งเพื่อดูที่อยู่และแผนที่ครับ\n\nถ้าไม่สะดวกมารับ แชร์โลเคชันหรือพิมพ์ที่อยู่กับเวลาในแชตได้เลย ร้านจะทักกลับครับ 🙏` }];
+  const [latitude, longitude] = p.latlng.split(",").map(Number);
+  return [
+    { type: "location", title: `จุดรับของ (${p.name})`.slice(0, 100), address: p.address.slice(0, 100), latitude, longitude },
+    { type: "text", text: `จุดรับของ 📍\n${p.address}${hours}\n${p.url}\n\nถ้าไม่สะดวกมารับ แชร์โลเคชันหรือพิมพ์ที่อยู่กับเวลาในแชตได้เลย ร้านจะทักกลับครับ 🙏` },
+  ];
+}
 async function welcome() {
   const { data } = await db.from("settings").select("value").eq("key", "order_cutoff_hour").maybeSingle();
   return { type: "text", text: `ขอบคุณที่แอดไลน์ Salmon Mayday 🍣\n\nกุ้งดองซีอิ๊วเกาหลีและแซลมอนดองซีอิ๊ว\n\nสั่งก่อน ${data?.value ?? 20}:00 รับได้วันถัดไป` };
@@ -101,7 +120,7 @@ async function handle(ev: any, token: string, live: boolean, ownerCode: string) 
     if (act === "follow") await reply([await welcome(), await menuMessage()]);
     if (act === "menu") await reply([await menuMessage()]);
     if (act === "pay") { await reply(await payMessages(uid, live)); await remindOwner(uid); }
-    if (act === "where") await reply([{ type: "text", text: WHERE }]);
+    if (act === "where") await reply(await whereMessages(uid, live));
     if (act === "order") {
       const uri = await orderUrl(db, live);
       await reply([button("กดปุ่มด้านล่างเพื่อเลือกเมนูและสั่งได้เลยครับ 🍣", { type: "uri", label: "เปิดหน้าสั่ง", uri }, live ? "สั่งได้ที่ " + uri : "เปิดหน้าสั่งพรีออเดอร์")]);

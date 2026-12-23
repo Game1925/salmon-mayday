@@ -63,8 +63,19 @@ function itemRow(m) {
     <div class="stepper"><button type="button" data-step="-1" data-id="${m.id}" aria-label="ลด ${esc(m.name)}">−</button><span class="q" id="q${m.id}" aria-live="polite">0</span><button type="button" data-step="1" data-id="${m.id}" aria-label="เพิ่ม ${esc(m.name)}">+</button></div></div>`;
 }
 
+// จุดรับของ ที่อยู่เต็มมาเมื่อฐานข้อมูลอนุญาตเท่านั้น นอกนั้นได้แค่เขต
+const pickupCard = (p) => (p ? `<div class="card"><h2>จุดรับของ</h2>${p.url
+  ? `<p>${esc(p.address)}</p><p class="small muted">ในแผนที่ชื่อ ${esc(p.name)}</p><a class="btn ghost block" href="${esc(p.url)}" target="_blank" rel="noopener">เปิดแผนที่</a>`
+  : `<p>${esc(p.area)}</p><p class="small muted">ร้านรับออเดอร์แล้ว ที่อยู่และแผนที่จะขึ้นในหน้าออเดอร์</p>`}${p.hours ? `<p class="small muted">เวลารับของ ${esc(p.hours)}</p>` : ''}</div>` : '');
+
+// วันที่รับของได้ ถ้าร้านเปิดบางวันจะข้ามวันที่ปิด (1 = จันทร์ … 7 = อาทิตย์)
+function pickupDates() {
+  const open = (d) => !shop.days || shop.days.includes(new Date(`${d}T00:00:00Z`).getUTCDay() || 7);
+  return Array.from({ length: 31 }, (_, i) => addDays(shop.min_date, i)).filter(open).slice(0, 14);
+}
+
 function renderForm() {
-  const days = Array.from({ length: 14 }, (_, i) => addDays(shop.min_date, i));
+  const days = pickupDates();
   const group = (kind) => shop.items.filter((m) => m.kind === kind).map(itemRow).join('');
   const toppings = group('topping');
   app.className = 'has-bar';
@@ -73,12 +84,13 @@ function renderForm() {
     ${lastOrder() ? `<p class="center small"><a href="${homeUrl}${testKey ? '&' : '?'}last=1">ดูออเดอร์ล่าสุดของคุณ</a></p>` : ''}
     <div class="card"><h2>เลือกเซ็ต</h2>${group('set')}</div>
     ${toppings ? `<div class="card"><h2>เพิ่มท็อปปิ้ง</h2>${toppings}</div>` : ''}
+    ${pickupCard(shop.pickup)}
     <div class="card">
       <h2>วันและเวลารับ</h2>
       <label class="field">วันรับ<select id="date">${days.map((d) => `<option value="${d}">${dateLabel(d)}</option>`).join('')}</select></label>
-      <p class="small muted">สั่งก่อน ${shop.cutoff_hour}:00 รับได้วันถัดไป</p>
+      <p class="small muted">สั่งก่อน ${shop.cutoff_hour}:00 ${shop.days ? 'เพื่อรับในวันถัดไปที่ร้านเปิด' : 'รับได้วันถัดไป'}</p>
       <label class="field">เวลาที่สะดวก<input id="time" maxlength="30" placeholder="เช่น 12:00 หรือ ช่วงพักเที่ยง"></label>
-      <label class="field">ที่อยู่ / จุดรับ<textarea id="place" maxlength="200" placeholder="หรือแชร์โลเคชันในแชท LINE ทีหลังก็ได้"></textarea></label>
+      <label class="field">${shop.pickup ? 'ที่อยู่ / จุดนัดรับ (ถ้าไม่ได้มารับที่ร้าน)' : 'ที่อยู่ / จุดรับ'}<textarea id="place" maxlength="200" placeholder="หรือแชร์โลเคชันในแชท LINE ทีหลังก็ได้"></textarea></label>
     </div>
     <div class="card">
       <h2>ข้อมูลผู้สั่ง</h2>
@@ -215,7 +227,7 @@ async function showOrder(token) {
   }
   const key = ['ready', 'picked', 'cancelled'].includes(o.status) ? o.status : o.pay;
   const [title, tag, cls, sub] = STATES[key];
-  app.innerHTML = `${note}<div class="card"><p class="small muted">ออเดอร์ #${o.id} <span class="tag ${cls}">${tag}</span></p><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}${table}</div>${foot}<p class="center"><a href="${homeUrl}">สั่งเพิ่มอีกออเดอร์</a></p>`;
+  app.innerHTML = `${note}<div class="card"><p class="small muted">ออเดอร์ #${o.id} <span class="tag ${cls}">${tag}</span></p><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}${table}</div>${['picked', 'cancelled'].includes(key) ? '' : pickupCard(o.pickup)}${foot}<p class="center"><a href="${homeUrl}">สั่งเพิ่มอีกออเดอร์</a></p>`;
   if (!['picked', 'cancelled'].includes(key)) pollTimer = setTimeout(() => showOrder(token), 20000);
 }
 
