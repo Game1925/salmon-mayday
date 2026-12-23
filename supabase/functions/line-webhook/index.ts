@@ -28,7 +28,7 @@ async function menuMessage() {
     type: "bubble", size: "mega",
     header: { type: "box", layout: "vertical", backgroundColor: "#0B2E50", paddingAll: "18px", contents: [
       { type: "text", text: "เมนู Salmon Mayday 🍣", color: "#FFFFFF", weight: "bold", size: "lg" },
-      { type: "text", text: "ทุกเซ็ตมีน้ำจิ้มซีฟู้ดและสาหร่าย", color: "#FFD9C4", size: "sm", margin: "sm" }] },
+      { type: "text", text: "ทุกเซ็ตมีน้ำจิ้มซีฟู้ด สาหร่าย กระเทียม และพริก", color: "#FFD9C4", size: "sm", wrap: true, margin: "sm" }] },
     body: { type: "box", layout: "vertical", spacing: "md", contents: [
       ...sets.map((p) => row(p, true)),
       ...(tops.length ? [{ type: "separator", margin: "lg" }, { type: "text", text: "ท็อปปิ้งเพิ่ม", size: "sm", color: "#7A7468", margin: "lg" }, ...tops.map((p) => row(p, false))] : [])] },
