@@ -109,7 +109,7 @@ async function dashboard() {
   if (!selectedMonth || !months.has(selectedMonth)) selectedMonth = monthKey(today);
   const isNow = selectedMonth === monthKey(today);
   const fixed = (set.rent_per_month || 0) + (set.other_fixed_cost || 0);
-  const m = pnl.find((r) => monthKey(r.month) === selectedMonth) || { made: 0, sold: 0, waste: 0, revenue: 0, purchase_cost: 0, net_profit: -fixed, waste_value: 0 };
+  const m = pnl.find((r) => monthKey(r.month) === selectedMonth) || { made: 0, sold: 0, waste: 0, revenue: 0, purchase_cost: 0, net_profit: 0 - fixed, waste_value: 0 };
   const mLogs = logs.filter((l) => monthKey(l.log_date) === selectedMonth);
   const buffer = set.stock_buffer_days || 7;
 
