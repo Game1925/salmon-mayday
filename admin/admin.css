@@ -543,3 +543,12 @@ nav::-webkit-scrollbar { display: none; }
 .cu-card .row2 { display: flex; gap: 8px; margin-top: 10px; }
 .cu-card .go { flex: 1; text-align: center; text-decoration: none; background: #f39a3d; color: #fff; border: 2px solid #3b2a1a; border-radius: 12px; padding: 7px 10px; font-weight: 800; box-shadow: 0 2px 0 #3b2a1a; } .cu-card .go.g { background: #4caf6a; }
 .cu-card .x { border: 2px solid #e0cfb0; border-radius: 12px; font-weight: 700; }
+
+/* กล่องถามยืนยัน */
+.ask { position: fixed; inset: 0; z-index: 100; background: rgba(35, 33, 28, .5); display: grid; place-items: center; padding: 16px; }
+.ask-in { width: 100%; max-width: 380px; background: #fff; border: 2px solid #3b2a1a; border-radius: 16px; box-shadow: 0 4px 0 #3b2a1a; padding: 20px; }
+.ask-in p { margin: 0 0 16px; font-size: 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.ask-in input { width: 100%; margin-bottom: 16px; font-size: 16px; }
+.ask-b { display: flex; gap: 10px; }
+.ask-b button { flex: 1; min-height: 46px; border: 2px solid #3b2a1a; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.ask-ok { background: #2f7d49; color: #fff; } .ask-ok.bad { background: var(--bad); }

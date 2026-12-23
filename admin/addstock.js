@@ -1,5 +1,6 @@
 // หน้า Add Stock แบบเกม: แตะของที่ซื้อมา -> ใส่ใบรับของ -> บันทึกทั้งบิลทีเดียว
 import { icon, loadCart, saveCart, stockLevel, CAT, FULL_DAYS } from './stock-game.js?v=1';
+import { ask, askText } from './ask.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v, d = 0) => (v == null || v === '' || isNaN(v)) ? '-' : Number(v).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -164,9 +165,9 @@ export function renderAddStock(el, data, api) {
     if (t.id === 'as-clear') { bill.lines = []; refresh(); return; }
     const sh = t.closest('[data-shop]');
     if (sh) { bill.shop = bill.shop === sh.dataset.shop ? '' : sh.dataset.shop; refresh({ keepLines: true }); return; }
-    if (t.id === 'as-other') { const v = prompt('ชื่อร้าน', bill.shop && !shops.includes(bill.shop) ? bill.shop : ''); if (v != null) { bill.shop = v.trim(); refresh({ keepLines: true }); } return; }
+    if (t.id === 'as-other') { const v = await askText('ชื่อร้าน', bill.shop && !shops.includes(bill.shop) ? bill.shop : ''); if (v != null) { bill.shop = v.trim(); refresh({ keepLines: true }); } return; }
     const del = t.closest("[data-hdel]");
-    if (del) { e.preventDefault(); if (!confirm('ลบรายการซื้อนี้?')) return; await api.deletePurchase(Number(del.dataset.hdel)); api.toast('ลบแล้ว'); api.reload(); return; }
+    if (del) { e.preventDefault(); if (!(await ask('ลบรายการซื้อนี้?', { ok: 'ลบ', bad: true }))) return; await api.deletePurchase(Number(del.dataset.hdel)); api.toast('ลบแล้ว'); api.reload(); return; }
     if (t.id === 'as-save') {
       if (!bill.lines.length) return;
       if (!bill.date) return api.toast('เลือกวันที่ก่อน', true);

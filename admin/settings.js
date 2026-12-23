@@ -1,5 +1,6 @@
 // หน้าตั้งค่าแบบเกม: 3 แท็บ (ร้าน / วัตถุดิบ / เมนูและสูตร) มีน้องแมวผู้จัดการร้าน
 import { icon, fillIcon, CAT } from './stock-game.js?v=1';
+import { ask } from './ask.js?v=1';
 import { renderShopExtras } from './shop-extras.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -135,9 +136,9 @@ export function renderSettings(el, data, api) {
   el.addEventListener('change', (e) => { const c = e.target.closest('.st-card'); const b = c?.querySelector('.st-csave'); if (b) b.hidden = false; });
   el.addEventListener('click', (e) => { if (e.target.closest('.st-csave')) el.querySelector('#st-save-ing, #st-save-fill')?.click(); });
   const isDirty = () => dirty.size > 0;
-  el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
+  el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = async () => {
     if (b.dataset.tab === tab) return;
-    if (isDirty() && !confirm('มีที่แก้ไว้แต่ยังไม่ได้บันทึก จะเปลี่ยนแท็บเลยไหม?')) return;
+    if (isDirty() && !(await ask('มีที่แก้ไว้แต่ยังไม่ได้บันทึก จะเปลี่ยนแท็บเลยไหม?', { ok: 'เปลี่ยนแท็บ', no: 'อยู่ต่อ', bad: true }))) return;
     tab = b.dataset.tab; openRecipe = new Set(); renderSettings(el.parentElement, data, api);
   }));
 
@@ -174,7 +175,7 @@ export function renderSettings(el, data, api) {
     };
     el.querySelectorAll('[data-del-ing]').forEach((b) => (b.onclick = async () => {
       const ing = ingById[Number(b.dataset.delIng)];
-      if (!confirm(`ลบวัตถุดิบ "${ing.name}"?\nจะถูกเอาออกจากสูตรของทุกเมนูด้วย`)) return;
+      if (!(await ask(`ลบวัตถุดิบ "${ing.name}"?\nจะถูกเอาออกจากสูตรของทุกเมนูด้วย`, { ok: 'ลบ', bad: true }))) return;
       b.disabled = true;
       try { await api.deleteIngredient(ing); api.toast('ลบวัตถุดิบแล้ว'); api.reload(); } finally { b.disabled = false; }
     }));
@@ -228,7 +229,7 @@ export function renderSettings(el, data, api) {
     };
     el.querySelectorAll('[data-del-fill]').forEach((b) => (b.onclick = async () => {
       const f = fills.find((x) => x.id === Number(b.dataset.delFill));
-      if (!confirm(`ลบเมนู "${f.name}"?\nจะไม่แสดงในหน้าบันทึกรายวันและหน้าสั่งซื้ออีก`)) return;
+      if (!(await ask(`ลบเมนู "${f.name}"?\nจะไม่แสดงในหน้าบันทึกรายวันและหน้าสั่งซื้ออีก`, { ok: 'ลบ', bad: true }))) return;
       b.disabled = true;
       try { await api.deleteFilling(f); api.toast('ลบเมนูแล้ว'); api.reload(); } finally { b.disabled = false; }
     }));

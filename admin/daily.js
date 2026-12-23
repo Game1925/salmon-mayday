@@ -1,5 +1,6 @@
 // หน้าบันทึกรายวันแบบเกม: แถบเลือกวัน สกอร์บอร์ด การ์ดเมนู −/+ กราฟ 14 วัน
 import { CAT, fillIcon } from './stock-game.js?v=1';
+import { ask, askText } from './ask.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v, d = 0) => (v == null || v === '' || isNaN(v)) ? '-' : Number(v).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -106,7 +107,7 @@ export function renderDaily(el, data, api) {
   const redrawCard = (id) => { const x = st.find((s) => s.id === id); const c = el.querySelector(`[data-card="${id}"]`); c.outerHTML = card(x); };
   const update = (id) => { dirty = true; redrawCard(id); el.querySelector('#dl-score').innerHTML = score(); say(); };
   const setVal = (x, k, v) => { v = Math.max(0, Math.round(v) || 0); x[k] = v; if (k === 'made' && x.sold > v) x.sold = v; if (k === 'sold' && v > x.made) x.made = v; };
-  const go = (d) => { if (d === date) return; if (dirty && !confirm('ยังไม่ได้บันทึก จะเปลี่ยนวันเลยไหม? (ตัวเลขที่แก้จะหาย)')) return; api.go(d); };
+  const go = async (d) => { if (d === date) return; if (dirty && !(await ask('ยังไม่ได้บันทึก จะเปลี่ยนวันเลยไหม? (ตัวเลขที่แก้จะหาย)', { ok: 'เปลี่ยนวัน', no: 'อยู่ต่อ', bad: true }))) return; api.go(d); };
 
   el.addEventListener('click', async (e) => {
     const t = e.target;
@@ -116,14 +117,14 @@ export function renderDaily(el, data, api) {
     const p = t.closest('[data-sp]');
     if (p) {
       const x = st.find((v) => v.id === Number(p.dataset.sp));
-      const v = prompt(`ราคาพิเศษของเมนู${x.name}วันนี้ (บาท/ชิ้น)\nเว้นว่าง = ราคาปกติ ${x.price} บาท`, x.sp ?? '');
+      const v = await askText(`ราคาพิเศษของเมนู${x.name}วันนี้ (บาท/ชิ้น)\nเว้นว่าง = ราคาปกติ ${x.price} บาท`, x.sp ?? '');
       if (v == null) return;
       x.sp = v.trim() === '' ? null : Math.max(0, Number(v)) || null; update(x.id); return;
     }
     const dd = t.closest('[data-del-day]') || (t.id === 'dl-delday' ? t : null);
     if (dd) {
       const d = dd.dataset.delDay || date;
-      if (!confirm(`ลบบันทึกทั้งหมดของวันที่ ${dLabel(d)}?\nทั้งจำนวนทำ/ขายทุกเมนู และหมายเหตุ จะหายถาวร`)) return;
+      if (!(await ask(`ลบบันทึกทั้งหมดของวันที่ ${dLabel(d)}?\nทั้งจำนวนทำ/ขายทุกเมนู และหมายเหตุ จะหายถาวร`, { ok: 'ลบ', bad: true }))) return;
       dd.disabled = true; try { await api.deleteDay(d); api.toast('ลบแล้ว'); dirty = false; api.go(date, true); } finally { dd.disabled = false; }
       return;
     }

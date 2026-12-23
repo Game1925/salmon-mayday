@@ -1,11 +1,12 @@
 import { createClient } from '../vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { renderStockGame, questData, icon, fillIcon, stockLevel, CAT } from './stock-game.js?v=1';
-import { renderAddStock } from './addstock.js?v=1';
-import { renderDaily } from './daily.js?v=1';
-import { renderSettings } from './settings.js?v=1';
-import { renderPreorders, payState, countsForPrep } from './preorders.js?v=1';
+import { renderAddStock } from './addstock.js?v=2';
+import { renderDaily } from './daily.js?v=2';
+import { renderSettings } from './settings.js?v=2';
+import { renderPreorders, payState, countsForPrep } from './preorders.js?v=2';
 import { renderCustomers } from './customers.js?v=1';
+import { ask } from './ask.js?v=1';
 
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById('app');
@@ -53,7 +54,7 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 db.auth.onAuthStateChange((_e, s) => { const had = !!session; session = s; if (had !== !!s) route(); });
-document.getElementById('logout').onclick = async () => { if (confirm('ออกจากระบบ?')) { await db.auth.signOut(); session = null; isAdmin = false; route(); } };
+document.getElementById('logout').onclick = async () => { if (await ask('ออกจากระบบ?', { ok: 'ออกจากระบบ' })) { await db.auth.signOut(); session = null; isAdmin = false; route(); } };
 route();
 
 // ---------- ล็อกอินฝั่งร้าน ----------
@@ -373,7 +374,7 @@ async function purchasesLegacy(root) {
     } finally { e.target.disabled = false; }
   };
   root.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
-    if (!confirm('ลบรายการซื้อนี้?')) return;
+    if (!(await ask('ลบรายการซื้อนี้?', { ok: 'ลบ', bad: true }))) return;
     await q(db.from('purchases').delete().eq('id', b.dataset.del)); toast('ลบแล้ว'); purchases();
   }));
 }

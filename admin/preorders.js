@@ -1,5 +1,6 @@
 // หน้าพรีออเดอร์แบบเกม: กล่อง "ต้องเตรียม" + บอร์ดออเดอร์ 3 ช่อง (รอทำ / ทำเสร็จ รอรับ / รับแล้ว) + ฟอร์มปุ่ม −/+
 import { CAT, fillIcon } from './stock-game.js?v=1';
+import { ask } from './ask.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v, d = 0) => (v == null || v === '' || isNaN(v)) ? '-' : Number(v).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -208,12 +209,12 @@ export function renderPreorders(el, data, api) {
     const o = find(b.dataset.id), act = b.dataset.act;
     if (act === 'edit') { S.form = true; S.editId = o.id; renderPreorders(root, data, api); root.querySelector('#po-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (act === 'slip') return api.slip(o);
-    if (act === 'paid' && !confirm(`ได้รับเงิน ${money(total(o))} บาท จาก ${o.customer} แล้ว? (เช็คแอปธนาคาร หรือรับเงินสดแล้ว)`)) return;
-    if (act === 'cash' && !confirm(`รับออเดอร์ของ ${o.customer} ให้จ่ายเงินสด ${money(total(o))} บาท ตอนมารับ?\nออเดอร์จะย้ายไปช่องรอทำ และไม่ถูกยกเลิกอัตโนมัติ`)) return;
-    if (act === 'cancel' && !confirm(`ยกเลิกออเดอร์ของ ${o.customer}?`)) return;
-    if (act === 'del' && !confirm('ลบออเดอร์นี้ถาวร?')) return;
-    if (act === 'pick' && !confirm(`${o.customer} รับของแล้ว?\nยอด ${pieces(o)} ชิ้น จะบวกเข้าบันทึกวันที่ ${dLong(o.pickup_date)} ทั้งช่องทำและขาย`)) return;
-    if (act === 'unpick' && !confirm(`ยกเลิกการรับของ ${o.customer}?\nยอด ${pieces(o)} ชิ้น จะถูกหักออกจากบันทึกวันที่ ${dLong(o.pickup_date)} แล้วออเดอร์จะกลับไปเป็น "ทำเสร็จ รอรับ" แก้ไขได้อีกครั้ง`)) return;
+    if (act === 'paid' && !(await ask(`ได้รับเงิน ${money(total(o))} บาท จาก ${o.customer} แล้ว? (เช็คแอปธนาคาร หรือรับเงินสดแล้ว)`, { ok: 'เงินเข้าแล้ว' }))) return;
+    if (act === 'cash' && !(await ask(`รับออเดอร์ของ ${o.customer} ให้จ่ายเงินสด ${money(total(o))} บาท ตอนมารับ?\nออเดอร์จะย้ายไปช่องรอทำ และไม่ถูกยกเลิกอัตโนมัติ`, { ok: 'รับออเดอร์' }))) return;
+    if (act === 'cancel' && !(await ask(`ยกเลิกออเดอร์ของ ${o.customer}?`, { ok: 'ยกเลิกออเดอร์', no: 'ไม่ยกเลิก', bad: true }))) return;
+    if (act === 'del' && !(await ask('ลบออเดอร์นี้ถาวร?', { ok: 'ลบ', bad: true }))) return;
+    if (act === 'pick' && !(await ask(`${o.customer} รับของแล้ว?\nยอด ${pieces(o)} ชิ้น จะบวกเข้าบันทึกวันที่ ${dLong(o.pickup_date)} ทั้งช่องทำและขาย`, { ok: 'รับของแล้ว' }))) return;
+    if (act === 'unpick' && !(await ask(`ยกเลิกการรับของ ${o.customer}?\nยอด ${pieces(o)} ชิ้น จะถูกหักออกจากบันทึกวันที่ ${dLong(o.pickup_date)} แล้วออเดอร์จะกลับไปเป็น "ทำเสร็จ รอรับ" แก้ไขได้อีกครั้ง`, { ok: 'ยกเลิกการรับ', no: 'ไม่ยกเลิก', bad: true }))) return;
     b.disabled = true;
     try { await api[{ paid: 'markPaid', cash: 'payLater', ready: 'ready', pick: 'pick', unpick: 'unpick', cancel: 'cancel', restore: 'restore', del: 'del' }[act]](o); }
     finally { b.disabled = false; }
