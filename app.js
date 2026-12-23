@@ -15,6 +15,10 @@ async function rpc(fn, body) {
   return j;
 }
 
+// จำออเดอร์ล่าสุดไว้ในเครื่อง ให้ปุ่มใน LINE เปิดกลับมาได้
+const lastOrder = () => { try { return localStorage.getItem('lastOrder'); } catch { return null; } };
+const rememberOrder = (token) => { try { localStorage.setItem('lastOrder', token); } catch { /* เบราว์เซอร์ไม่ให้เก็บ */ } };
+
 let shop = null;
 const qty = {};
 
@@ -22,8 +26,9 @@ const messageCard = (title, text, link) => `<div class="card center"><h2>${title
 const lineButton = (text) => `<a class="btn line block" href="${chatUrl(text)}">ทักแชทร้านใน LINE</a>`;
 
 async function load() {
-  const token = params.get('o');
+  const token = params.get('o') || (params.has('last') && lastOrder());
   if (token) return showOrder(token);
+  if (params.has('last')) { app.innerHTML = messageCard('ไม่พบออเดอร์ในเครื่องนี้', 'เปิดจากเครื่องที่ใช้สั่ง หรือทักแชทร้านได้เลย', `<a class="btn block" href="${homeUrl}">สั่งพรีออเดอร์</a>`); return; }
   try { shop = await rpc('public_menu', { p_key: testKey }); } catch {
     app.innerHTML = messageCard('โหลดเมนูไม่ได้', 'ลองเปิดหน้านี้ใหม่ หรือทักแชทร้านได้เลย', lineButton('สนใจสั่งพรีออเดอร์'));
     return;
@@ -100,6 +105,7 @@ async function submit() {
       p_note: [v.place && `ที่อยู่/จุดรับ: ${v.place}`, v.note].filter(Boolean).join(' • '),
       p_items: items.map((m) => ({ id: m.id, qty: qty[m.id] })), p_pay: pay, p_key: testKey,
     });
+    rememberOrder(o.token);
     history.replaceState(null, '', `?o=${o.token}${testKey ? `&k=${encodeURIComponent(testKey)}` : ''}`);
     scrollTo(0, 0);
     showOrder(o.token);
@@ -160,8 +166,8 @@ async function showOrder(token) {
 
   const when = `${dateLabel(o.pickup_date)}${o.pickup_time ? ' ' + o.pickup_time : ''}`;
   const table = `<table>${o.items.map((l) => `<tr><td>${esc(l.name)} ×${l.qty}</td><td class="num">${baht(l.sub)}</td></tr>`).join('')}<tr class="total"><td>รวม</td><td class="num">${baht(o.total)} บาท</td></tr></table><p>รับ${esc(when)}</p>`;
-  const summary = `ออเดอร์ #${o.id}\nชื่อ: ${o.customer}\nรับ: ${when}\n${o.items.map((l) => `${l.name} ×${l.qty}`).join('\n')}\nรวม ${baht(o.total)} บาท`;
-  const foot = `${lineButton(summary)}<p class="center small muted">เก็บลิงก์หน้านี้ไว้ เปิดดูสถานะออเดอร์ได้ตลอด</p>`;
+  const summary = `ออเดอร์ #${o.id}\nชื่อ: ${o.customer}\nรับ: ${when}\n${o.items.map((l) => `${l.name} ×${l.qty}`).join('\n')}\nรวม ${baht(o.total)} บาท\nรหัสออเดอร์: ${token.slice(0, 13)}`;
+  const foot = `${lineButton(summary)}<p class="center small muted">กดส่งข้อความนี้ในแชท แล้วกด "แจ้งโอน" เพื่อเช็คสถานะใน LINE ได้ทุกเมื่อ</p><p class="center small muted">เก็บลิงก์หน้านี้ไว้ เปิดดูสถานะออเดอร์ได้ตลอด</p>`;
   const note = o.test ? '<div class="note">โหมดทดสอบ ออเดอร์นี้ไม่ใช่ออเดอร์จริง ไม่ต้องโอนเงิน</div>' : '';
 
   if (o.pay === 'expired') {

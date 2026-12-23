@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { api, cfg, issueToken, makeRichMenu, ORDER_TEXT, orderUrl, pushOwner, setCfg } from "../_shared/line.ts";
+import { api, cfg, issueToken, makeRichMenu, ORDER_TEXT, orderText, orderUrl, pushOwner, setCfg } from "../_shared/line.ts";
+import { asksStatus, orderCode, type OrderState, stateOf, statusMessage } from "../_shared/status.ts";
 
 // รับเหตุการณ์จาก LINE ของ Salmon Mayday
 // ก่อนเปิดขาย (line_live ไม่ใช่ "true") ตอบเฉพาะเจ้าของร้าน เหตุการณ์ของลูกค้าส่งต่อไปปลายทางเดิม (forward_url) เหมือนที่เคยเป็น
@@ -47,6 +48,23 @@ async function welcome() {
   return { type: "text", text: `ขอบคุณที่แอดไลน์ Salmon Mayday 🍣\n\nกุ้งดองซีอิ๊วเกาหลีและแซลมอนดองซีอิ๊ว\n\nสั่งก่อน ${data?.value ?? 20}:00 รับได้วันถัดไป` };
 }
 
+// ตอบสถานะออเดอร์ของ LINE นี้ ถ้ายังไม่รู้ว่าออเดอร์ไหนให้ปุ่มเปิดออเดอร์ล่าสุดในเครื่อง
+async function payMessages(uid: string, live: boolean): Promise<unknown[]> {
+  const { data, error } = await db.rpc("line_orders", { p_uid: uid });
+  if (error) console.error("line_orders failed", error.message);
+  const orders = (data ?? []) as OrderState[], url = await orderUrl(db, live);
+  if (orders.length) return orders.map((o) => statusMessage(o, url));
+  return [{ type: "text", text: PAY }, button("สั่งไว้แล้ว? เปิดออเดอร์ล่าสุดเพื่อดู QR แนบสลิป หรือเช็คสถานะ", { type: "uri", label: "เปิดออเดอร์ล่าสุด", uri: `${url}${url.includes("?") ? "&" : "?"}last=1` }, "เปิดออเดอร์ล่าสุด")];
+}
+// ลูกค้าถามระหว่างรอเช็คสลิป: เตือนร้านอีกครั้ง ออเดอร์ละไม่เกิน 1 ครั้งใน 10 นาที
+async function remindOwner(uid: string) {
+  const { data } = await db.rpc("line_orders", { p_uid: uid });
+  for (const o of ((data ?? []) as OrderState[]).filter((o) => stateOf(o) === "slip")) {
+    const { data: due } = await db.rpc("claim_slip_reminder", { p_id: o.id });
+    if (due) await pushOwner(db, [{ type: "text", text: `${await orderText(db, o.id, "ลูกค้าถามเรื่องยอดเงิน")}\n\nแนบสลิปแล้ว รอเช็คยอด ถ้าเงินเข้าแล้วกด "เงินเข้าแล้ว" ในหน้าร้าน` }]);
+  }
+}
+
 // deno-lint-ignore no-explicit-any
 async function handle(ev: any, token: string, live: boolean, ownerCode: string) {
   const uid: string = ev.source.userId;
@@ -77,10 +95,12 @@ async function handle(ev: any, token: string, live: boolean, ownerCode: string) 
     return reply([{ type: "text", text: `ผูก LINE เจ้าของร้านแล้ว ✅\n${note}\n\nจากนี้ออเดอร์ใหม่จะแจ้งเตือนมาที่แชตนี้` }]);
   }
   if (live || owner) {
-    const act = ev.type === "postback" ? ev.postback?.data : ev.type === "follow" ? "follow" : text === ORDER_TEXT ? "order" : null;
+    const act = ev.type === "postback" ? ev.postback?.data : ev.type === "follow" ? "follow" : text === ORDER_TEXT ? "order" : text && (orderCode(text) || asksStatus(text)) ? "pay" : null;
+    const code = text && orderCode(text);
+    if (code) { const { error } = await db.rpc("line_claim_order", { p_uid: uid, p_code: code }); if (error) console.error("claim order failed", error.message); }
     if (act === "follow") await reply([await welcome(), await menuMessage()]);
     if (act === "menu") await reply([await menuMessage()]);
-    if (act === "pay") await reply([{ type: "text", text: PAY }]);
+    if (act === "pay") { await reply(await payMessages(uid, live)); await remindOwner(uid); }
     if (act === "where") await reply([{ type: "text", text: WHERE }]);
     if (act === "order") {
       const uri = await orderUrl(db, live);
